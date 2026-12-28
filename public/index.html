@@ -183,6 +183,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #utb .acts{display:flex;flex-wrap:wrap;gap:6px}
 #utb .acts input{width:140px;min-height:40px}
 #utb .acts button{min-height:40px;padding:0 10px}
+body:not(.api) .apionly{display:none}
+#pdlg{width:min(920px,calc(100% - 24px));max-height:calc(100vh - 24px);overflow:auto}
+#pfields h3{margin:16px 0 8px}
+.pgrid{align-items:end;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 12px}
+.cks{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:4px}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0;cursor:pointer}
+.ck input{width:22px;height:22px;min-height:0;flex:none}
+.ptank{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 12px;background:var(--zone);border-radius:10px;margin:0 0 6px;color:var(--ink);font-size:15px;cursor:pointer}
+.ptank input{width:22px;height:22px;min-height:0}
+.pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pads[hidden]{display:none}
+.pads canvas{width:100%;height:150px;border:1px dashed var(--mut);border-radius:10px;background:#fff;touch-action:none;display:block;margin-bottom:6px}
+.pacts{display:flex;gap:10px;flex-wrap:wrap}
+#pmsg{min-height:22px;font-weight:600}
+#pmsg.w{color:var(--acc)}
+.alist .opn+.opn{margin-inline-start:6px}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -312,6 +328,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    <button id="csv" class="dl" type="button">Изтегли CSV</button>
    <input id="imp2" type="file" accept=".csv,.txt,text/csv" class="vh"><label for="imp2" class="filebtn">Внеси точки от CSV</label>
    <button id="done" type="button">Маркирай като завършена</button>
+   <button id="proto" class="apionly" type="button">Генерирай протокол</button>
    <button id="del" class="del" type="button">Изтрий калибровката</button>
   </div>
   <p id="msg" role="status"></p>
@@ -344,6 +361,20 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </form>
   <p id="umsg" role="status"></p>
   <button id="uclose" type="button">Затвори</button>
+ </div>
+</dialog>
+
+<dialog id="pdlg" aria-label="Протокол">
+ <div class="ud">
+  <h2><span>Протокол</span> · <span id="p-plate"></span></h2>
+  <p class="tip">Протокол за монтаж и по един протокол за тариране за всеки избран резервоар. Изтеглят се заедно в един архив (ZIP).</p>
+  <div id="pfields"></div>
+  <div id="p-pads" class="pads" hidden>
+   <div><label for="pad1">Подпис – Приел</label><canvas id="pad1" width="600" height="180"></canvas><button type="button" data-clear="pad1">Изчисти</button></div>
+   <div><label for="pad2">Подпис – Предал</label><canvas id="pad2" width="600" height="180"></canvas><button type="button" data-clear="pad2">Изчисти</button></div>
+  </div>
+  <p id="pmsg" role="status"></p>
+  <div class="pacts"><button type="button" id="pgo" class="pri">Генерирай и изтегли</button><button type="button" id="pclose">Затвори</button></div>
  </div>
 </dialog>
 
@@ -485,7 +516,7 @@ function renderArch(){
   $('acount').textContent=all.length?`${all.length} ${all.length===1?'завършена калибровка':'завършени калибровки'} · ${plates.size} ${plates.size===1?'автомобил':'автомобила'}`:'Още няма завършени калибровки.';
   $('atb').tBodies[0].innerHTML=list.length?list.map(c=>{
     const mv=c.p.map(x=>x.mv);
-    return `<tr data-id="${esc(c.id)}"${c.id===S.hl?' class="new"':''}><td>${esc(c.plate||'Без номер')}</td><td>${esc(c.tank)}</td><td class="n">${esc(bgDate(c.date))}</td><td>${esc(c.tech)}</td><td>${esc(c.serial)}</td><td class="n">${c.p.length}</td><td class="n">${c.p.length?esc(range(c.p[0].l,maxL(c)))+' L':''}</td><td class="n">${c.p.length?esc(range(Math.min(...mv),Math.max(...mv)))+' mV':''}</td><td><button type="button" class="opn" data-open="${esc(c.id)}">Отвори</button></td></tr>`;
+    return `<tr data-id="${esc(c.id)}"${c.id===S.hl?' class="new"':''}><td>${esc(c.plate||'Без номер')}</td><td>${esc(c.tank)}</td><td class="n">${esc(bgDate(c.date))}</td><td>${esc(c.tech)}</td><td>${esc(c.serial)}</td><td class="n">${c.p.length}</td><td class="n">${c.p.length?esc(range(c.p[0].l,maxL(c)))+' L':''}</td><td class="n">${c.p.length?esc(range(Math.min(...mv),Math.max(...mv)))+' mV':''}</td><td><button type="button" class="opn" data-open="${esc(c.id)}">Отвори</button><button type="button" class="opn apionly" data-proto="${esc(c.id)}">Протокол</button></td></tr>`;
   }).join(''):`<tr><td colspan="9" class="none" data-l="">${all.length?'Нищо не отговаря на търсенето.':'Когато натиснеш „Маркирай като завършена“, калибровката идва тук и може да се отвори по всяко време.'}</td></tr>`;
 }
 function renderList(){
@@ -933,7 +964,7 @@ function reopen(){
 $('done').addEventListener('click',()=>{const c=cur();if(c)c.done?reopen():finish()});
 $('reopen').addEventListener('click',reopen);
 $('sort').addEventListener('change',e=>{S.sort=e.target.value;renderArch()});
-$('atb').addEventListener('click',e=>{const r=e.target.closest('[data-open]')||e.target.closest('tr[data-id]');if(r)openC(r.dataset.open||r.dataset.id)});
+$('atb').addEventListener('click',e=>{const pb=e.target.closest('[data-proto]');if(pb){openProto(pb.dataset.proto);return}const r=e.target.closest('[data-open]')||e.target.closest('tr[data-id]');if(r)openC(r.dataset.open||r.dataset.id)});
 $('del').addEventListener('click',delCalib);
 $('copy').addEventListener('click',copyTable);
 $('csv').addEventListener('click',()=>{
@@ -1009,7 +1040,7 @@ async function startApi(){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);return{status:'saved'};
   }};
-  B.classList.remove('nodl');
+  B.classList.remove('nodl');B.classList.add('api');
   setSync('Свързване…');
   try{const r=await api('GET','/api/me');onLogged(r.user)}
   catch(e){if(e.code!=='login')setSync(e.message||'Няма връзка със сървъра',!0)}
@@ -1050,6 +1081,83 @@ $('utb').addEventListener('click',async e=>{
     else if(a){await api('PATCH','/api/users/'+a.dataset.act,{active:a.dataset.on==='1'});umsg(a.dataset.on==='1'?'Потребителят е пуснат.':'Потребителят е спрян и не може да влиза.');loadUsers()}
   }catch(x){umsg(x.message||'Не успя.',!0)}
 });
+
+/* ---------- протокол (монтаж + тариране, ZIP) ---------- */
+const PSEC=[
+ ['Резервоари',null],
+ ['Монтирано оборудване',[['devProbe','Сонда за гориво','ck'],['devGps','GPS устройство','ck'],['devFlow','Разходомер','ck']]],
+ ['Страни',[['date','Дата','date'],['client','Възложител (фирма / клиент)'],['clientCity','Град / село'],['clientAddr','Адрес'],['clientRep','Представлявано от'],['execName','Изпълнител'],['execEik','ЕИК на изпълнителя']]],
+ ['Данни за автомобила',[['make','Марка, модел'],['engine','Тип двигател'],['hp','Конски сили'],['engVol','Обем на двигателя'],['year','Година на производство'],['km','Километраж']]],
+ ['Данни за оборудването',[['gpsModel','Модел GPS'],['gpsId','Номер (ID)'],['sim','Номер на SIM карта'],['flowNo','Разходомер №'],['probeNo','Сонда №'],['battery','Мин. напрежение на акумулатора при запален ДВГ, V'],['testsOk','След тестовете машината работи изрядно'],['warranty','Гаранция, месеца'],['invoice','Фактура №'],['sysOk','Системата работи изправно','ck'],['stickers','Поставени са сервизни стикери','ck']]],
+ ['Подписи',[['privName','Приел (име)'],['predName','Предал (име)'],['sign','Подпис на екрана (иначе остават линии за подпис на хартия)','ck']]]
+];
+const PKEEP=['client','clientCity','clientAddr','clientRep','execName','execEik'];
+$('pfields').innerHTML=PSEC.map(([t,fs])=>`<h3>${esc(t)}</h3>`+(!fs?'<div id="p-tanks"></div>':
+  `<div class="pgrid">${fs.filter(f=>f[2]!=='ck').map(([k,l,ty])=>`<div><label for="p-${k}">${esc(l)}</label><input id="p-${k}" type="${ty||'text'}" autocomplete="off"></div>`).join('')}</div>`+
+  `<div class="cks">${fs.filter(f=>f[2]==='ck').map(([k,l])=>`<label class="ck"><input type="checkbox" id="p-${k}"> ${esc(l)}</label>`).join('')}</div>`)).join('');
+const PFIELDS=PSEC.flatMap(([,fs])=>fs||[]).filter(f=>f[0]!=='sign');
+function pmsg(t,w){$('pmsg').textContent=t||'';$('pmsg').className=w?'w':''}
+function sigPad(cv){
+  const ctx=cv.getContext&&cv.getContext('2d');let on=false;cv.drawn=false;cv.clear=()=>{};
+  if(!ctx)return;
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const[x,y]=pos(e);ctx.lineWidth=3.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0a1a6b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke();cv.drawn=true});
+  cv.addEventListener('pointermove',e=>{if(!on)return;const[x,y]=pos(e);ctx.lineTo(x,y);ctx.stroke()});
+  const up=()=>{on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.clear=()=>{ctx.clearRect(0,0,cv.width,cv.height);cv.drawn=false};
+}
+sigPad($('pad1'));sigPad($('pad2'));
+$('p-pads').addEventListener('click',e=>{const b=e.target.closest('[data-clear]');if(b)$(b.dataset.clear).clear()});
+$('p-sign').addEventListener('change',e=>{$('p-pads').hidden=!e.target.checked});
+const isEnL=()=>!!(window.fpLang&&window.fpLang()==='en');
+async function openProto(id){
+  const c0=S.all.get(id);if(!c0)return;
+  if(!c0.plate.trim()){msg('Първо въведи рег. номер.',!0);$('f-plate').focus();return}
+  const k=pkey(c0.plate);
+  const sib=[...S.all.values()].filter(x=>!x.fresh&&pkey(x.plate)===k&&x.p.length);
+  if(!sib.length){msg('Няма записани точки за този номер.',!0);return}
+  const rank=(a,b)=>(b.done-a.done)||String(b.date).localeCompare(String(a.date))||(b.updated||0)-(a.updated||0);
+  const best=new Set();const byT={};
+  for(const x of [...sib].sort(rank))if(!byT[x.tank]){byT[x.tank]=1;best.add(x.id)}
+  sib.sort((a,b)=>a.tank-b.tank||rank(a,b));
+  S.pk=k;
+  $('p-plate').textContent=c0.plate;
+  $('p-tanks').innerHTML=sib.map(x=>`<label class="ptank"><input type="checkbox" value="${esc(x.id)}"${best.has(x.id)?' checked':''}> <span>Резервоар ${esc(x.tank)}</span> · <span>${esc(bgDate(x.date))}</span> · <span>${x.p.length} ${x.p.length===1?'точка':'точки'}</span> · <span>${x.done?'завършена':'в процес'}</span></label>`).join('');
+  const serials=[...new Set(sib.filter(x=>best.has(x.id)).map(x=>x.serial).filter(Boolean))].join(', ');
+  const base={date:today(),devProbe:true,sysOk:true,stickers:true,warranty:'24',testsOk:isEnL()?'yes':'да',execName:isEnL()?'Transpress Ltd.':'Транспрес ООД',...(prefs.proto||{}),predName:c0.tech||'',probeNo:serials};
+  let saved=null;
+  pmsg('Зарежда се…');
+  $('pdlg').showModal();
+  try{saved=(await api('GET','/api/protocols/'+encodeURIComponent(k))).data}catch(e){if(e.code==='login'){$('pdlg').close();return}}
+  const f=saved?{...base,...saved}:base;
+  if(!f.date)f.date=today();
+  for(const[key,,ty]of PFIELDS){const el=$('p-'+key);if(ty==='ck')el.checked=!!f[key];else el.value=f[key]??''}
+  $('p-sign').checked=false;$('p-pads').hidden=true;$('pad1').clear();$('pad2').clear();
+  pmsg('');
+}
+async function genProto(){
+  const ids=[...document.querySelectorAll('#p-tanks input:checked')].map(i=>i.value);
+  if(!ids.length){pmsg('Избери поне един резервоар.',!0);return}
+  const form={};
+  for(const[key,,ty]of PFIELDS){const el=$('p-'+key);form[key]=ty==='ck'?el.checked:el.value.trim()}
+  const sign={};
+  if($('p-sign').checked){if($('pad1').drawn)sign.priel=$('pad1').toDataURL('image/png');if($('pad2').drawn)sign.predal=$('pad2').toDataURL('image/png')}
+  prefs.proto={};for(const k of PKEEP)prefs.proto[k]=form[k];savePrefs();
+  pmsg('Генериране…');$('pgo').disabled=true;
+  try{
+    const r=await fetch('/api/protocols/'+encodeURIComponent(S.pk)+'/zip',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-FP':'1'},body:JSON.stringify({ids,form,sign,lang:isEnL()?'en':'bg'})});
+    if(r.status===401){$('pdlg').close();showLogin();return}
+    if(!r.ok){let j=null;try{j=await r.json()}catch(e){}pmsg((j&&j.error)||'Протоколът не може да се генерира.',!0);return}
+    const name=decodeURIComponent(r.headers.get('X-Filename')||'protokol.zip');
+    const blob=await r.blob();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    pmsg('Изтеглен: '+name);
+  }catch(e){pmsg('Няма връзка със сървъра.',!0)}
+  finally{$('pgo').disabled=false}
+}
+$('proto').addEventListener('click',()=>{if(S.open)openProto(S.open)});
+$('pgo').addEventListener('click',genProto);
+$('pclose').addEventListener('click',()=>$('pdlg').close());
 
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;

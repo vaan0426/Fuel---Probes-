@@ -129,3 +129,35 @@ test('много грешни опити спират входа', async () => {
     assert.equal((await c('POST', '/api/login', { username: 'tech', password: 'tech-pass-1' })).status, 429);
   } finally { srv.close(); }
 });
+
+test('протокол: ZIP с монтаж + по един PDF за всеки резервоар', async () => {
+  const { srv, base } = await boot();
+  try {
+    const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FP': '1' }, body: JSON.stringify({ username: 'tech', password: 'tech-pass-1' }) });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const h = { 'Content-Type': 'application/json', 'X-FP': '1', Cookie: cookie };
+    const put = (id, d) => fetch(base + '/api/calibs/' + id, { method: 'PUT', headers: h, body: JSON.stringify(d) });
+    await put('a1', { ...calib, tank: 1, done: true });
+    await put('a2', { ...calib, plate: 'CB 1234 AB', tank: 2 });
+    await put('b1', { ...calib, plate: 'PB0001XX', tank: 1 });
+    const key = encodeURIComponent('CB1234AB');
+    const none = await fetch(base + `/api/protocols/${key}/zip`, { method: 'POST', headers: h, body: JSON.stringify({ ids: ['b1'] }) });
+    assert.equal(none.status, 400, 'чужд номер не влиза');
+    const form = { client: 'Транспрес ООД', make: 'Volvo', privName: 'Петър', predName: 'Иван', devProbe: true, hacker: 'x' };
+    const r = await fetch(base + `/api/protocols/${key}/zip`, { method: 'POST', headers: h, body: JSON.stringify({ ids: ['a1', 'a2', 'b1'], form, sign: { priel: 'data:image/png;base64,AAAA' } }) });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'application/zip');
+    const name = decodeURIComponent(r.headers.get('x-filename'));
+    assert.match(name, /^Транспрес_\d{4}-\d{2}-\d{2}_СВ1234АВ\.zip$/);
+    const { default: JSZip } = await import('jszip');
+    const z = await JSZip.loadAsync(Buffer.from(await r.arrayBuffer()));
+    const files = Object.keys(z.files).sort();
+    assert.deepEqual(files.map(f => f.replace(/_СВ1234АВ/, '')), ['01_Протокол_монтаж.pdf', '02_Протокол_тариране_рез1.pdf', '03_Протокол_тариране_рез2.pdf']);
+    for (const f of files) assert.equal((await z.files[f].async('nodebuffer')).subarray(0, 4).toString(), '%PDF');
+    const saved = await (await fetch(base + `/api/protocols/${key}`, { headers: h })).json();
+    assert.equal(saved.data.client, 'Транспрес ООД');
+    assert.equal(saved.data.hacker, undefined);
+    const en = await fetch(base + `/api/protocols/${key}/zip`, { method: 'POST', headers: h, body: JSON.stringify({ ids: ['a1'], form, lang: 'en' }) });
+    assert.match(decodeURIComponent(en.headers.get('x-filename')), /^Transpress_/);
+  } finally { srv.close(); }
+});

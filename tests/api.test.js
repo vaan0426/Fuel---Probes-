@@ -161,3 +161,19 @@ test('протокол: ZIP с монтаж + по един PDF за всеки 
     assert.match(decodeURIComponent(en.headers.get('x-filename')), /^Transpress_/);
   } finally { srv.close(); }
 });
+
+test('отворена за промени завършена калибровка пак се трие само от администратор', async () => {
+  const { srv, client } = await boot();
+  try {
+    const tech = client(), admin = client();
+    await tech('POST', '/api/login', { username: 'tech', password: 'tech-pass-1' });
+    await admin('POST', '/api/login', { username: 'admin', password: 'admin-pass-1' });
+    await tech('PUT', '/api/calibs/r1', { ...calib, done: true });
+    assert.equal((await tech('PUT', '/api/calibs/r1', { ...calib, done: false, wasDone: false })).status, 200);
+    await tech('PUT', '/api/calibs/r1', { ...calib, done: false });
+    assert.equal((await tech('DELETE', '/api/calibs/r1')).status, 403);
+    assert.equal((await admin('DELETE', '/api/calibs/r1')).status, 200);
+    await tech('PUT', '/api/calibs/r2', { ...calib, done: false });
+    assert.equal((await tech('DELETE', '/api/calibs/r2')).status, 200, 'незавършена се трие от техник');
+  } finally { srv.close(); }
+});

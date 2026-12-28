@@ -192,9 +192,13 @@ body:not(.api) .apionly{display:none}
 .ck input{width:22px;height:22px;min-height:0;flex:none}
 .ptank{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 12px;background:var(--zone);border-radius:10px;margin:0 0 6px;color:var(--ink);font-size:15px;cursor:pointer}
 .ptank input{width:22px;height:22px;min-height:0}
+.pfix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;background:var(--zone);border-radius:14px;padding:14px}
+.pfix input{background:light-dark(#e3e6ee,#232a42);color:var(--mut);border-color:transparent;font-weight:600;cursor:not-allowed}
 .pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.pads[hidden]{display:none}
-.pads canvas{width:100%;height:150px;border:1px dashed var(--mut);border-radius:10px;background:#fff;touch-action:none;display:block;margin-bottom:6px}
+.padbox{border:1px solid var(--line);border-radius:14px;padding:12px}
+.pads canvas{width:100%;height:150px;border:1px dashed var(--mut);border-radius:10px;background:#fff;touch-action:none;display:block;margin:10px 0 8px}
+.padf{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
+.pgrid.two2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .pacts{display:flex;gap:10px;flex-wrap:wrap}
 #pmsg{min-height:22px;font-weight:600}
 #pmsg.w{color:var(--acc)}
@@ -366,13 +370,20 @@ body:not(.api) .apionly{display:none}
 
 <dialog id="pdlg" aria-label="Протокол">
  <div class="ud">
-  <h2><span>Протокол</span> · <span id="p-plate"></span></h2>
+  <h2 tabindex="-1" autofocus style="outline:0"><span>Протокол</span> · <span id="p-plate"></span></h2>
   <p class="tip">Протокол за монтаж и по един протокол за тариране за всеки избран резервоар. Изтеглят се заедно в един архив (ZIP).</p>
-  <div id="pfields"></div>
-  <div id="p-pads" class="pads" hidden>
-   <div><label for="pad1">Подпис – Приел</label><canvas id="pad1" width="600" height="180"></canvas><button type="button" data-clear="pad1">Изчисти</button></div>
-   <div><label for="pad2">Подпис – Предал</label><canvas id="pad2" width="600" height="180"></canvas><button type="button" data-clear="pad2">Изчисти</button></div>
+  <div class="pfix">
+   <div><label for="px-exec">Изпълнител (булстат BG175188574)</label><input id="px-exec" readonly tabindex="-1"></div>
+   <div><label for="px-client">Възложител</label><input id="px-client" readonly tabindex="-1"></div>
+   <div><label for="px-dev">Монтирано оборудване</label><input id="px-dev" readonly tabindex="-1"></div>
+   <div><label for="px-now">Дата и час (от устройството)</label><input id="px-now" readonly tabindex="-1"></div>
   </div>
+  <div id="pfields"></div>
+  <div id="p-pads" class="pads">
+   <div class="padbox"><label for="p-privName">Приел (име)</label><input id="p-privName" autocomplete="off"><canvas id="pad1" width="600" height="180" role="img" aria-label="Подпис – Приел"></canvas><div class="padf"><span id="pad1-at"></span><button type="button" data-clear="pad1">Изчисти</button></div></div>
+   <div class="padbox"><label for="p-predName">Предал (име)</label><input id="p-predName" autocomplete="off"><canvas id="pad2" width="600" height="180" role="img" aria-label="Подпис – Предал"></canvas><div class="padf"><span id="pad2-at"></span><button type="button" data-clear="pad2">Изчисти</button></div></div>
+  </div>
+  <p class="tip">Подпиши в полето с пръст или мишка. Ако остане празно, в документа има линия за подпис на хартия.</p>
   <p id="pmsg" role="status"></p>
   <div class="pacts"><button type="button" id="pgo" class="pri">Генерирай и изтегли</button><button type="button" id="pclose">Затвори</button></div>
  </div>
@@ -1085,30 +1096,32 @@ $('utb').addEventListener('click',async e=>{
 /* ---------- протокол (монтаж + тариране, ZIP) ---------- */
 const PSEC=[
  ['Резервоари',null],
- ['Монтирано оборудване',[['devProbe','Сонда за гориво','ck'],['devGps','GPS устройство','ck'],['devFlow','Разходомер','ck']]],
- ['Страни',[['date','Дата','date'],['client','Възложител (фирма / клиент)'],['clientCity','Град / село'],['clientAddr','Адрес'],['clientRep','Представлявано от'],['execName','Изпълнител'],['execEik','ЕИК на изпълнителя']]],
- ['Данни за автомобила',[['make','Марка, модел'],['engine','Тип двигател'],['hp','Конски сили'],['engVol','Обем на двигателя'],['year','Година на производство'],['km','Километраж']]],
- ['Данни за оборудването',[['gpsModel','Модел GPS'],['gpsId','Номер (ID)'],['sim','Номер на SIM карта'],['flowNo','Разходомер №'],['probeNo','Сонда №'],['battery','Мин. напрежение на акумулатора при запален ДВГ, V'],['testsOk','След тестовете машината работи изрядно'],['warranty','Гаранция, месеца'],['invoice','Фактура №'],['sysOk','Системата работи изправно','ck'],['stickers','Поставени са сервизни стикери','ck']]],
- ['Подписи',[['privName','Приел (име)'],['predName','Предал (име)'],['sign','Подпис на екрана (иначе остават линии за подпис на хартия)','ck']]]
+ ['Данни за автомобила',[['make','Марка, модел'],['year','Година на производство'],['km','Километраж']]],
+ ['Данни за сондата',[['probeNo','Сонда №'],['warranty','Гаранция, месеца'],['sysOk','Системата работи изправно','ck'],['stickers','Поставени са сервизни стикери','ck']]],
+ ['Подписи',[]]
 ];
-const PKEEP=['client','clientCity','clientAddr','clientRep','execName','execEik'];
-$('pfields').innerHTML=PSEC.map(([t,fs])=>`<h3>${esc(t)}</h3>`+(!fs?'<div id="p-tanks"></div>':
-  `<div class="pgrid">${fs.filter(f=>f[2]!=='ck').map(([k,l,ty])=>`<div><label for="p-${k}">${esc(l)}</label><input id="p-${k}" type="${ty||'text'}" autocomplete="off"></div>`).join('')}</div>`+
+// Страните и видът оборудване са постоянни; сървърът ги слага сам в документа.
+const PFIX={bg:['„АЙ ДЖИ ИНЖЕНЕРИНГ“ ООД','„ТРАНСПРЕС ГРИЙН“ ЕООД','Сонда за гориво'],en:['IG ENGINEERING OOD','TRANSPRESS GREEN EOOD','Fuel probe']};
+$('pfields').innerHTML=PSEC.map(([t,fs])=>`<h3>${esc(t)}</h3>`+(!fs?'<div id="p-tanks"></div>':!fs.length?'':
+  `<div class="pgrid two2">${fs.filter(f=>f[2]!=='ck').map(([k,l])=>`<div><label for="p-${k}">${esc(l)}</label><input id="p-${k}" autocomplete="off"></div>`).join('')}</div>`+
   `<div class="cks">${fs.filter(f=>f[2]==='ck').map(([k,l])=>`<label class="ck"><input type="checkbox" id="p-${k}"> ${esc(l)}</label>`).join('')}</div>`)).join('');
-const PFIELDS=PSEC.flatMap(([,fs])=>fs||[]).filter(f=>f[0]!=='sign');
+const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const showNow=()=>{$('px-now').value=bgDate(today())+', '+hm()};
+let nowT=0;
+const PFIELDS=[...PSEC.flatMap(([,fs])=>fs||[]),['privName'],['predName']];
 function pmsg(t,w){$('pmsg').textContent=t||'';$('pmsg').className=w?'w':''}
 function sigPad(cv){
   const ctx=cv.getContext&&cv.getContext('2d');let on=false;cv.drawn=false;cv.clear=()=>{};
   if(!ctx)return;
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
-  cv.addEventListener('pointerdown',e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const[x,y]=pos(e);ctx.lineWidth=3.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0a1a6b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke();cv.drawn=true});
+  cv.addEventListener('pointerdown',e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const[x,y]=pos(e);ctx.lineWidth=3.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0a1a6b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke();if(!cv.drawn){cv.drawn=true;cv.at=today()+' '+hm();$(cv.id+'-at').textContent=bgDate(today())+', '+hm()}});
   cv.addEventListener('pointermove',e=>{if(!on)return;const[x,y]=pos(e);ctx.lineTo(x,y);ctx.stroke()});
   const up=()=>{on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  cv.clear=()=>{ctx.clearRect(0,0,cv.width,cv.height);cv.drawn=false};
+  cv.clear=()=>{ctx.clearRect(0,0,cv.width,cv.height);cv.drawn=false;cv.at='';$(cv.id+'-at').textContent=''};
 }
 sigPad($('pad1'));sigPad($('pad2'));
 $('p-pads').addEventListener('click',e=>{const b=e.target.closest('[data-clear]');if(b)$(b.dataset.clear).clear()});
-$('p-sign').addEventListener('change',e=>{$('p-pads').hidden=!e.target.checked});
+$('pdlg').addEventListener('close',()=>clearInterval(nowT));
 const isEnL=()=>!!(window.fpLang&&window.fpLang()==='en');
 async function openProto(id){
   const c0=S.all.get(id);if(!c0)return;
@@ -1124,15 +1137,19 @@ async function openProto(id){
   $('p-plate').textContent=c0.plate;
   $('p-tanks').innerHTML=sib.map(x=>`<label class="ptank"><input type="checkbox" value="${esc(x.id)}"${best.has(x.id)?' checked':''}> <span>Резервоар ${esc(x.tank)}</span> · <span>${esc(bgDate(x.date))}</span> · <span>${x.p.length} ${x.p.length===1?'точка':'точки'}</span> · <span>${x.done?'завършена':'в процес'}</span></label>`).join('');
   const serials=[...new Set(sib.filter(x=>best.has(x.id)).map(x=>x.serial).filter(Boolean))].join(', ');
-  const base={date:today(),devProbe:true,sysOk:true,stickers:true,warranty:'24',testsOk:isEnL()?'yes':'да',execName:isEnL()?'Transpress Ltd.':'Транспрес ООД',...(prefs.proto||{}),predName:c0.tech||'',probeNo:serials};
+  const nm=prefs.names||{},me=S.user&&S.user.username!=='transpress'?S.user.name:'';
+  const names={privName:nm.priv||me||'',predName:c0.tech||nm.pred||''};
+  const base={sysOk:true,stickers:true,warranty:'24',probeNo:serials};
+  [$('px-exec').value,$('px-client').value,$('px-dev').value]=PFIX[isEnL()?'en':'bg'];
+  showNow();clearInterval(nowT);nowT=setInterval(showNow,5000);
   let saved=null;
   pmsg('Зарежда се…');
   $('pdlg').showModal();
   try{saved=(await api('GET','/api/protocols/'+encodeURIComponent(k))).data}catch(e){if(e.code==='login'){$('pdlg').close();return}}
-  const f=saved?{...base,...saved}:base;
-  if(!f.date)f.date=today();
+  const f={...base,...(saved||{}),...names};
+  if(serials)f.probeNo=serials;
   for(const[key,,ty]of PFIELDS){const el=$('p-'+key);if(ty==='ck')el.checked=!!f[key];else el.value=f[key]??''}
-  $('p-sign').checked=false;$('p-pads').hidden=true;$('pad1').clear();$('pad2').clear();
+  $('pad1').clear();$('pad2').clear();
   pmsg('');
 }
 async function genProto(){
@@ -1141,8 +1158,9 @@ async function genProto(){
   const form={};
   for(const[key,,ty]of PFIELDS){const el=$('p-'+key);form[key]=ty==='ck'?el.checked:el.value.trim()}
   const sign={};
-  if($('p-sign').checked){if($('pad1').drawn)sign.priel=$('pad1').toDataURL('image/png');if($('pad2').drawn)sign.predal=$('pad2').toDataURL('image/png')}
-  prefs.proto={};for(const k of PKEEP)prefs.proto[k]=form[k];savePrefs();
+  for(const[pad,k]of[['pad1','priel'],['pad2','predal']])if($(pad).drawn){sign[k]=$(pad).toDataURL('image/png');sign[k+'At']=$(pad).at}
+  form.date=today();form.time=hm();
+  prefs.names={priv:form.privName,pred:form.predName};savePrefs();
   pmsg('Генериране…');$('pgo').disabled=true;
   try{
     const r=await fetch('/api/protocols/'+encodeURIComponent(S.pk)+'/zip',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-FP':'1'},body:JSON.stringify({ids,form,sign,lang:isEnL()?'en':'bg'})});

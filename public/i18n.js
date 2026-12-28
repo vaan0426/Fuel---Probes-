@@ -173,6 +173,8 @@ const D={
 'След тестовете машината работи изрядно':'After the tests the vehicle works properly',
 'Гаранция, месеца':'Warranty, months','Фактура №':'Invoice no.',
 'Системата работи изправно':'The system works properly','Поставени са сервизни стикери':'Service stickers applied',
+'Възложител':'Client','Изпълнител (булстат BG175188574)':'Contractor (company ID BG175188574)','Дата и час (от устройството)':'Date and time (from the device)','Данни за сондата':'Probe details',
+'Подпиши в полето с пръст или мишка. Ако остане празно, в документа има линия за подпис на хартия.':'Sign in the box with a finger or the mouse. If left empty, the document has a line for signing on paper.',
 'Подписи':'Signatures','Приел (име)':'Received by (name)','Предал (име)':'Handed over by (name)',
 'Подпис на екрана (иначе остават линии за подпис на хартия)':'Sign on screen (otherwise lines are left for signing on paper)',
 'Подпис – Приел':'Signature – received by','Подпис – Предал':'Signature – handed over by',

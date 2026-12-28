@@ -1,0 +1,21 @@
+# Render Blueprint: проект Fuel-Probe с една услуга fuel-probe (адрес fuel-probe.onrender.com).
+# DATABASE_URL (от Neon) се въвежда ръчно в Render – не стои в кода.
+projects:
+  - name: Fuel-Probe
+    environments:
+      - name: production
+        services:
+          - type: web
+            name: fuel-probe
+            runtime: node
+            plan: free
+            region: frankfurt
+            buildCommand: npm ci --omit=dev
+            startCommand: npm start
+            healthCheckPath: /healthz
+            autoDeploy: true
+            envVars:
+              - key: NODE_VERSION
+                value: "22"
+              - key: DATABASE_URL
+                sync: false

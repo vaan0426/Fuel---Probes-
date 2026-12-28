@@ -1,0 +1,19 @@
+{
+  "name": "fuel-probe",
+  "version": "1.0.0",
+  "description": "FUEL CALIBRATION - Transpress: калибровка на капацитивни сонди за гориво (литри ↔ mV)",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0"
+  }
+}

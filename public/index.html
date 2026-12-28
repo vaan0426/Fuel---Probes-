@@ -169,6 +169,7 @@ body.nodl .dl{display:none}
 .login h2{font-size:28px}
 .login p.s{color:var(--mut);font-size:15px;margin-bottom:6px}
 .login label{margin:6px 0 0}
+.lang2{justify-self:end;min-height:36px;padding:0 12px;font-size:14px}
 #lmsg{min-height:22px;color:var(--acc);font-weight:600}
 dialog{border:0;border-radius:18px;padding:0;width:min(760px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -187,6 +188,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body class="nodl">
+<script src="i18n.js"></script>
 <header class="top">
  <div class="in">
   <div>
@@ -196,6 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="acts">
    <span id="sync" role="status">Свързване с архива…</span>
    <span id="who"></span>
+   <button class="hb" type="button" data-lang-btn>EN</button>
    <button id="users" class="hb" type="button" hidden>Потребители</button>
    <button id="logout" class="hb" type="button" hidden>Изход</button>
    <button id="new" class="pri" type="button">Нова калибровка</button>
@@ -317,6 +320,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <div id="login" class="login" hidden>
  <form id="lform">
+  <button class="lang2" type="button" data-lang-btn>EN</button>
   <h2>Калибровка на сонди</h2>
   <p class="s">FUEL CALIBRATION - Transpress. Влез с името и паролата си.</p>
   <label for="l-user">Потребител</label><input id="l-user" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -719,13 +723,14 @@ async function delCalib(){
 /* ---------- export ---------- */
 const cell=v=>{const s=String(v??'');return/[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const fileSafe=s=>String(s||'').replace(/[^\p{L}\p{N}_-]+/gu,'')||'bez-nomer';
-function csvOne(c){return '﻿'+['Литри;mV',...c.p.map(x=>fmt(x.l)+';'+fmt(x.mv))].join('\r\n')+'\r\n'}
+const isEn=()=>!!(window.fpLang&&window.fpLang()==='en');
+function csvOne(c){return '﻿'+[isEn()?'Litres;mV':'Литри;mV',...c.p.map(x=>fmt(x.l)+';'+fmt(x.mv))].join('\r\n')+'\r\n'}
 function csvAll(){
-  const h=['Рег. номер','Резервоар','Сериен № сонда','Дължина сонда, mm','Обем, L','Стъпка, L','Техник','Дата','Статус','Бележки','Литри','mV'];
+  const h=Object.values(isEn()?COLS_EN:COLS);
   const rows=[h.join(';')];
   const list=[...S.all.values()].filter(c=>!c.fresh).sort((a,b)=>pkey(a.plate).localeCompare(pkey(b.plate))||a.tank-b.tank);
   for(const c of list){
-    const m=[c.plate,c.tank,c.serial,fmt(c.len),fmt(c.vol),fmt(c.step),c.tech,bgDate(c.date),c.done?'завършена':'в процес',c.notes].map(cell);
+    const m=[c.plate,c.tank,c.serial,fmt(c.len),fmt(c.vol),fmt(c.step),c.tech,bgDate(c.date),c.done?(isEn()?'completed':'завършена'):(isEn()?'in progress':'в процес'),c.notes].map(cell);
     if(!c.p.length)rows.push([...m,'',''].join(';'));
     for(const x of c.p)rows.push([...m,fmt(x.l),fmt(x.mv)].join(';'));
   }
@@ -738,7 +743,7 @@ async function download(name,data){
 }
 async function copyTable(){
   const c=cur();if(!c||!c.p.length){msg('Няма точки за копиране.',!0);return}
-  const txt=['Литри\tmV',...c.p.map(x=>fmt(x.l)+'\t'+fmt(x.mv))].join('\n');
+  const txt=[isEn()?'Litres\tmV':'Литри\tmV',...c.p.map(x=>fmt(x.l)+'\t'+fmt(x.mv))].join('\n');
   try{await navigator.clipboard.writeText(txt);msg('Таблицата е копирана — постави я в Excel или в системата за мониторинг.')}
   catch(e){
     const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
@@ -778,14 +783,16 @@ function pointsFrom(rows){
   return out.sort((a,b)=>a.l-b.l);
 }
 const COLS={plate:'Рег. номер',tank:'Резервоар',serial:'Сериен № сонда',len:'Дължина сонда, mm',vol:'Обем, L',step:'Стъпка, L',tech:'Техник',date:'Дата',done:'Статус',notes:'Бележки',l:'Литри',mv:'mV'};
+const COLS_EN={plate:'Plate no.',tank:'Tank',serial:'Probe serial no.',len:'Probe length, mm',vol:'Volume, L',step:'Step, L',tech:'Technician',date:'Date',done:'Status',notes:'Notes',l:'Litres',mv:'mV'};
+const isArchHead=r=>r.some(s=>/^(рег\. номер|plate no\.)$/i.test(s));
 function archiveFrom(rows){
   const h=rows[0].map(s=>s.toLowerCase()),ix={};
-  for(const[k,n]of Object.entries(COLS))ix[k]=h.indexOf(n.toLowerCase());
+  for(const[k,n]of Object.entries(COLS)){ix[k]=h.indexOf(n.toLowerCase());if(ix[k]<0)ix[k]=h.indexOf(COLS_EN[k].toLowerCase())}
   const groups=new Map();
   for(const r of rows.slice(1)){
     const g=k=>ix[k]>=0?(r[ix[k]]||''):'';
     const key=[pkey(g('plate')),g('tank'),g('serial'),g('date'),g('tech'),g('notes')].join('|');
-    if(!groups.has(key))groups.set(key,clean({plate:g('plate'),tank:g('tank'),serial:g('serial'),len:g('len'),vol:g('vol'),step:g('step'),tech:g('tech'),date:isoDate(g('date')),notes:g('notes'),done:/заверш/i.test(g('done')),p:[]},'x'));
+    if(!groups.has(key))groups.set(key,clean({plate:g('plate'),tank:g('tank'),serial:g('serial'),len:g('len'),vol:g('vol'),step:g('step'),tech:g('tech'),date:isoDate(g('date')),notes:g('notes'),done:/заверш|complet/i.test(g('done')),p:[]},'x'));
     const l=num(g('l')),mv=num(g('mv')),c=groups.get(key);
     if(l!=null&&mv!=null){const ex=c.p.find(x=>x.l===l);if(ex)ex.mv=mv;else c.p.push({l,mv})}
   }
@@ -794,7 +801,7 @@ function archiveFrom(rows){
 async function importPoints(file){
   const c=cur();if(!c||c.done)return;
   let rows;try{rows=parseCSV(await readFile(file))}catch(e){msg('Файлът не може да се прочете.',!0);return}
-  if(rows[0]&&rows[0].some(s=>s.toLowerCase()==='рег. номер')){msg('Това е файл с целия архив — внеси го с бутона „Внеси от CSV“ в архива.',!0);return}
+  if(rows[0]&&isArchHead(rows[0])){msg('Това е файл с целия архив — внеси го с бутона „Внеси от CSV“ в архива.',!0);return}
   const pts=pointsFrom(rows);
   if(!pts.length){msg('Във файла няма редове с литри и mV.',!0);return}
   pushUndo(c);
@@ -809,7 +816,7 @@ async function importArchive(file){
   let rows;try{rows=parseCSV(await readFile(file))}catch(e){imsg('Файлът не може да се прочете.',!0);return}
   if(!rows.length){imsg('Файлът е празен.',!0);return}
   let list;
-  if(rows[0].some(s=>s.toLowerCase()==='рег. номер'))list=archiveFrom(rows);
+  if(isArchHead(rows[0]))list=archiveFrom(rows);
   else{
     const pts=pointsFrom(rows);
     if(!pts.length){imsg('Във файла няма калибровки.',!0);return}

@@ -4,3 +4,4 @@ node_modules/
 secrets/
 *.log
 tests/rezultat.txt
+CLAUDE.md
